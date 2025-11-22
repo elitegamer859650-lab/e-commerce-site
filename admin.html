@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShopPro - Admin Panel</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <style>
+        :root {
+            --primary: #3498db;
+            --secondary: #2c3e50;
+            --accent: #e74c3c;
+            --light: #ecf0f1;
+            --dark: #2c3e50;
+            --success: #2ecc71;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+            --gray: #95a5a6;
+            --light-gray: #f5f5f5;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f9f9f9;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .admin-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .admin-sidebar {
+            width: 250px;
+            background-color: var(--secondary);
+            color: white;
+            padding: 20px 0;
+        }
+
+        .admin-logo {
+            padding: 0 20px 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .logo i {
+            color: var(--accent);
+        }
+
+        .admin-menu {
+            list-style: none;
+        }
+
+        .admin-menu li {
+            margin-bottom: 5px;
+        }
+
+        .admin-menu a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 20px;
+            color: #bdc3c7;
+            text-decoration: none;
+            transition: var(--transition);
+        }
+
+        .admin-menu a:hover, .admin-menu a.active {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        .admin-menu a.active {
+            border-left: 3px solid var(--primary);
+        }
+
+        .admin-content {
+            flex: 1;
+            padding: 20px;
+            background-color: var(--light-gray);
+            overflow-y: auto;
+        }
+
+        .admin-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .admin-title {
+            font-size: 24px;
+            color: var(--secondary);
+        }
+
+        .admin-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .stat-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .stat-info h3 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .stat-info p {
+            color: var(--gray);
+            font-size: 14px;
+        }
+
+        .admin-table {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            margin-bottom: 30px;
+        }
+
+        .table-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--light-gray);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .table-title {
+            font-size: 18px;
+            color: var(--secondary);
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 10px 20px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            text-decoration: none;
+        }
+
+        .btn:hover {
+            background-color: #2980b9;
+        }
+
+        .btn-accent {
+            background-color: var(--accent);
+        }
+
+        .btn-accent:hover {
+            background-color: #c0392b;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 15px 20px;
+            text-align: left;
+            border-bottom: 1px solid var(--light-gray);
+        }
+
+        th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+            color: var(--secondary);
+        }
+
+        .status {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-active {
+            background-color: rgba(46, 204, 113, 0.2);
+            color: var(--success);
+        }
+
+        .status-pending {
+            background-color: rgba(243, 156, 18, 0.2);
+            color: var(--warning);
+        }
+
+        .status-cancelled {
+            background-color: rgba(231, 76, 60, 0.2);
+            color: var(--danger);
+        }
+
+        .action-btn {
+            padding: 5px 10px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-right: 5px;
+        }
+
+        .btn-edit {
+            background-color: rgba(52, 152, 219, 0.2);
+            color: var(--primary);
+        }
+
+        .btn-delete {
+            background-color: rgba(231, 76, 60, 0.2);
+            color: var(--danger);
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background-color: white;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 500px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            color: var(--secondary);
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--gray);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--secondary);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+        }
+
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-left-color: var(--primary);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Responsive Styles */
+        @media (max-width: 768px) {
+            .admin-container {
+                flex-direction: column;
+            }
+            
+            .admin-sidebar {
+                width: 100%;
+            }
+            
+            table {
+                display: block;
+                overflow-x: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Admin Panel -->
+    <div class="admin-container">
+        <div class="admin-sidebar">
+            <div class="admin-logo">
+                <div class="logo">
+                    <i class="fas fa-shopping-bag"></i>
+                    <span>ShopPro Admin</span>
+                </div>
+            </div>
+            <ul class="admin-menu">
+                <li><a href="#" class="active" data-tab="dashboard"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+                <li><a href="#" data-tab="products"><i class="fas fa-box"></i> Products</a></li>
+                <li><a href="#" data-tab="categories"><i class="fas fa-tags"></i> Categories</a></li>
+                <li><a href="#" data-tab="orders"><i class="fas fa-shopping-cart"></i> Orders</a></li>
+                <li><a href="#" data-tab="customers"><i class="fas fa-users"></i> Customers</a></li>
+                <li><a href="#" id="switch-to-store"><i class="fas fa-store"></i> View Store</a></li>
+                <li><a href="#" id="logout-btn"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+            </ul>
+        </div>
+        <div class="admin-content">
+            <!-- Dashboard Tab -->
+            <div id="dashboard-tab" class="admin-tab active">
+                <div class="admin-header">
+                    <h1 class="admin-title">Dashboard</h1>
+                    <div class="admin-user">
+                        <span>Welcome, Admin</span>
+                    </div>
+                </div>
+
+                <div class="admin-stats">
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background-color: rgba(52, 152, 219, 0.2); color: var(--primary);">
+                            <i class="fas fa-shopping-cart"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="total-orders">0</h3>
+                            <p>Total Orders</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background-color: rgba(46, 204, 113, 0.2); color: var(--success);">
+                            <i class="fas fa-dollar-sign"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="total-revenue">$0</h3>
+                            <p>Total Revenue</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background-color: rgba(155, 89, 182, 0.2); color: #9b59b6;">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="total-customers">0</h3>
+                            <p>Customers</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background-color: rgba(243, 156, 18, 0.2); color: var(--warning);">
+                            <i class="fas fa-box"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="total-products">0</h3>
+                            <p>Products</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="admin-table">
+                    <div class="table-header">
+                        <h2 class="table-title">Recent Orders</h2>
+                        <button class="btn" id="view-all-orders">View All</button>
+                    </div>
+                    <div id="orders-table-container">
+                        <div class="loading">
+                            <div class="spinner"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Products Tab -->
+            <div id="products-tab" class="admin-tab">
+                <div class="admin-header">
+                    <h1 class="admin-title">Product Management</h1>
+                    <button class="btn" id="add-product-btn">Add Product</button>
+                </div>
+
+                <div class="admin-table">
+                    <div class="table-header">
+                        <h2 class="table-title">Products</h2>
+                        <div class="search-bar">
+                            <input type="text" id="product-search" placeholder="Search products...">
+                        </div>
+                    </div>
+                    <div id="products-table-container">
+                        <div class="loading">
+                            <div class="spinner"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Categories Tab -->
+            <div id="categories-tab" class="admin-tab">
+                <div class="admin-header">
+                    <h1 class="admin-title">Category Management</h1>
+                    <button class="btn" id="add-category-btn">Add Category</button>
+                </div>
+
+                <div class="admin-table">
+                    <div class="table-header">
+                        <h2 class="table-title">Categories</h2>
+                    </div>
+                    <div id="categories-table-container">
+                        <div class="loading">
+                            <div class="spinner"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Orders Tab -->
+            <div id="orders-tab" class="admin-tab">
+                <div class="admin-header">
+                    <h1 class="admin-title">Order Management</h1>
+                </div>
+
+                <div class="admin-table">
+                    <div class="table-header">
+                        <h2 class="table-title">All Orders</h2>
+                    </div>
+                    <div id="all-orders-table-container">
+                        <div class="loading">
+                            <div class="spinner"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Customers Tab -->
+            <div id="customers-tab" class="admin-tab">
+                <div class="admin-header">
+                    <h1 class="admin-title">Customer Management</h1>
+                </div>
+
+                <div class="admin-table">
+                    <div class="table-header">
+                        <h2 class="table-title">Customers</h2>
+                    </div>
+                    <div id="customers-table-container">
+                        <div class="loading">
+                            <div class="spinner"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Product Modal -->
+    <div id="product-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="product-modal-title">Add New Product</h2>
+                <button class="close-modal">&times;</button>
+            </div>
+            <form id="product-form">
+                <div class="form-group">
+                    <label for="product-name">Product Name</label>
+                    <input type="text" id="product-name" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="product-price">Price ($)</label>
+                    <input type="number" id="product-price" class="form-control" step="0.01" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label for="product-category">Category</label>
+                    <select id="product-category" class="form-control" required>
+                        <option value="">Select Category</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="product-description">Description</label>
+                    <textarea id="product-description" class="form-control" rows="3" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="product-image">Image URL</label>
+                    <input type="url" id="product-image" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="product-stock">Stock Quantity</label>
+                    <input type="number" id="product-stock" class="form-control" min="0" required>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-accent" id="cancel-product">Cancel</button>
+                    <button type="submit" class="btn" id="save-product">Save Product</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Category Modal -->
+    <div id="category-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Add New Category</h2>
+                <button class="close-modal">&times;</button>
+            </div>
+            <form id="category-form">
+                <div class="form-group">
+                    <label for="category-name">Category Name</label>
+                    <input type="text" id="category-name" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="category-image">Image URL</label>
+                    <input type="url" id="category-image" class="form-control" required>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-accent" id="cancel-category">Cancel</button>
+                    <button type="submit" class="btn" id="save-category">Save Category</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyDzFhiDSgmNRZLUqhLv_A5j_IrFN4_z8nY",
+            authDomain: "e-commerce-e484a.firebaseapp.com",
+            databaseURL: "https://e-commerce-e484a-default-rtdb.firebaseio.com",
+            projectId: "e-commerce-e484a",
+            storageBucket: "e-commerce-e484a.firebasestorage.app",
+            messagingSenderId: "1055964126954",
+            appId: "1:1055964126954:web:e8fda0ee7ac1c1050c8193",
+            measurementId: "G-JJC802QCKQ"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        // Global variables
+        let products = [];
+        let categories = [];
+        let orders = [];
+        let customers = [];
+        let editingProductId = null;
+
+        // DOM Elements
+        const adminTabs = document.querySelectorAll('.admin-tab');
+        const menuLinks = document.querySelectorAll('.admin-menu a');
+        const modals = document.querySelectorAll('.modal');
+        const closeModalButtons = document.querySelectorAll('.close-modal, .btn-accent');
+
+        // Initialize Admin Panel
+        function initAdminPanel() {
+            loadDashboardData();
+            loadProducts();
+            loadCategories();
+            loadOrders();
+            loadCustomers();
+
+            // Set up event listeners
+            setupEventListeners();
+        }
+
+        // Set up event listeners
+        function setupEventListeners() {
+            // Menu tab navigation
+            menuLinks.forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const tabName = this.getAttribute('data-tab');
+                    
+                    if (tabName) {
+                        switchTab(tabName);
+                    }
+                });
+            });
+
+            // Add product button
+            document.getElementById('add-product-btn').addEventListener('click', () => {
+                openProductModal();
+            });
+
+            // Add category button
+            document.getElementById('add-category-btn').addEventListener('click', () => {
+                openCategoryModal();
+            });
+
+            // Product form submission
+            document.getElementById('product-form').addEventListener('submit', handleProductSubmit);
+
+            // Category form submission
+            document.getElementById('category-form').addEventListener('submit', handleCategorySubmit);
+
+            // Close modal buttons
+            closeModalButtons.forEach(button => {
+                button.addEventListener('click', closeModals);
+            });
+
+            // Switch to store button
+            document.getElementById('switch-to-store').addEventListener('click', function(e) {
+                e.preventDefault();
+                window.location.href = 'index.html';
+            });
+
+            // Logout button
+            document.getElementById('logout-btn').addEventListener('click', function(e) {
+                e.preventDefault();
+                // In a real app, you would sign out the user here
+                window.location.href = 'index.html';
+            });
+
+            // View all orders button
+            document.getElementById('view-all-orders').addEventListener('click', function() {
+                switchTab('orders');
+            });
+
+            // Product search
+            document.getElementById('product-search').addEventListener('input', function() {
+                const searchTerm = this.value.toLowerCase();
+                filterProducts(searchTerm);
+            });
+        }
+
+        // Switch between admin tabs
+        function switchTab(tabName) {
+            // Update active menu item
+            menuLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('data-tab') === tabName) {
+                    link.classList.add('active');
+                }
+            });
+
+            // Show selected tab
+            adminTabs.forEach(tab => {
+                tab.classList.remove('active');
+                if (tab.id === `${tabName}-tab`) {
+                    tab.classList.add('active');
+                }
+            });
+        }
+
+        // Load dashboard data
+        function loadDashboardData() {
+            // Load products count
+            database.ref('products').once('value')
+                .then(snapshot => {
+                    document.getElementById('total-products').textContent = snapshot.numChildren();
+                });
+
+            // Load orders count and revenue
+            database.ref('orders').once('value')
+                .then(snapshot => {
+                    let totalRevenue = 0;
+                    snapshot.forEach(childSnapshot => {
+                        const order = childSnapshot.val();
+                        totalRevenue += order.total || 0;
+                    });
+                    
+                    document.getElementById('total-orders').textContent = snapshot.numChildren();
+                    document.getElementById('total-revenue').textContent = `$${totalRevenue.toFixed(2)}`;
+                });
+
+            // Load customers count
+            database.ref('users').once('value')
+                .then(snapshot => {
+                    document.getElementById('total-customers').textContent = snapshot.numChildren();
+                });
+        }
+
+        // Load products for admin
+        function loadProducts() {
+            const container = document.getElementById('products-table-container');
+            container.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+            
+            database.ref('products').once('value')
+                .then(snapshot => {
+                    products = [];
+                    snapshot.forEach(childSnapshot => {
+                        const product = childSnapshot.val();
+                        product.id = childSnapshot.key;
+                        products.push(product);
+                    });
+                    
+                    displayProductsTable();
+                })
+                .catch(error => {
+                    console.error('Error loading products:', error);
+                    container.innerHTML = '<p>Error loading products. Please try again later.</p>';
+                });
+        }
+
+        // Display products in table
+        function displayProductsTable() {
+            const container = document.getElementById('products-table-container');
+            
+            if (products.length === 0) {
+                container.innerHTML = '<p>No products found.</p>';
+                return;
+            }
+            
+            let tableHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Category</th>
+                            <th>Price</th>
+                            <th>Stock</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+            
+            products.forEach(product => {
+                tableHTML += `
+                    <tr>
+                        <td>${product.id.substring(0, 8)}...</td>
+                        <td>${product.name}</td>
+                        <td>${product.category}</td>
+                        <td>$${product.price}</td>
+                        <td>${product.stock}</td>
+                        <td>
+                            <button class="action-btn btn-edit" data-id="${product.id}">Edit</button>
+                            <button class="action-btn btn-delete" data-id="${product.id}">Delete</button>
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            tableHTML += `
+                    </tbody>
+                </table>
+            `;
+            
+            container.innerHTML = tableHTML;
+            
+            // Add event listeners to action buttons
+            document.querySelectorAll('.btn-edit').forEach(button => {
+                button.addEventListener('click', function() {
+                    const productId = this.getAttribute('data-id');
+                    editProduct(productId);
+                });
+            });
+            
+            document.querySelectorAll('.btn-delete').forEach(button => {
+                button.addEventListener('click', function() {
+                    const productId = this.getAttribute('data-id');
+                    deleteProduct(productId);
+                });
+            });
+        }
+
+        // Load categories for admin
+        function loadCategories() {
+            const container = document.getElementById('categories-table-container');
+            container.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+            
+            database.ref('categories').once('value')
+                .then(snapshot => {
+                    categories = [];
+                    snapshot.forEach(childSnapshot => {
+                        const category = childSnapshot.val();
+                        category.id = childSnapshot.key;
+                        categories.push(category);
+                    });
+                    
+                    displayCategoriesTable();
+                    populateCategoryDropdown();
+                })
+                .catch(error => {
+                    console.error('Error loading categories:', error);
+                    container.innerHTML = '<p>Error loading categories. Please try again later.</p>';
+                });
+        }
+
+        // Display categories in table
+        function displayCategoriesTable() {
+            const container = document.getElementById('categories-table-container');
+            
+            if (categories.length === 0) {
+                container.innerHTML = '<p>No categories found.</p>';
+                return;
+            }
+            
+            let tableHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Image</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+            
+            categories.forEach(category => {
+                tableHTML += `
+                    <tr>
+                        <td>${category.id.substring(0, 8)}...</td>
+                        <td>${category.name}</td>
+                        <td><img src="${category.image}" alt="${category.name}" style="width: 50px; height: 50px; object-fit: cover;"></td>
+                        <td>
+                            <button class="action-btn btn-edit" data-id="${category.id}">Edit</button>
+                            <button class="action-btn btn-delete" data-id="${category.id}">Delete</button>
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            tableHTML += `
+                    </tbody>
+                </table>
+            `;
+            
+            container.innerHTML = tableHTML;
+        }
+
+        // Load orders for admin
+        function loadOrders() {
+            const container = document.getElementById('orders-table-container');
+            const allOrdersContainer = document.getElementById('all-orders-table-container');
+            
+            container.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+            allOrdersContainer.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+            
+            database.ref('orders').limitToLast(5).once('value')
+                .then(snapshot => {
+                    orders = [];
+                    snapshot.forEach(childSnapshot => {
+                        const order = childSnapshot.val();
+                        order.id = childSnapshot.key;
+                        orders.push(order);
+                    });
+                    
+                    displayRecentOrders();
+                    displayAllOrders();
+                })
+                .catch(error => {
+                    console.error('Error loading orders:', error);
+                    container.innerHTML = '<p>Error loading orders. Please try again later.</p>';
+                    allOrdersContainer.innerHTML = '<p>Error loading orders. Please try again later.</p>';
+                });
+        }
+
+        // Display recent orders
+        function displayRecentOrders() {
+            const container = document.getElementById('orders-table-container');
+            
+            if (orders.length === 0) {
+                container.innerHTML = '<p>No orders found.</p>';
+                return;
+            }
+            
+            let tableHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Customer</th>
+                            <th>Date</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+            
+            orders.forEach(order => {
+                const date = new Date(order.createdAt).toLocaleDateString();
+                tableHTML += `
+                    <tr>
+                        <td>#${order.id.substring(0, 8)}</td>
+                        <td>Customer ${order.userId.substring(0, 8)}</td>
+                        <td>${date}</td>
+                        <td>$${order.total?.toFixed(2) || '0.00'}</td>
+                        <td><span class="status status-${order.status || 'pending'}">${order.status || 'Pending'}</span></td>
+                    </tr>
+                `;
+            });
+            
+            tableHTML += `
+                    </tbody>
+                </table>
+            `;
+            
+            container.innerHTML = tableHTML;
+        }
+
+        // Display all orders
+        function displayAllOrders() {
+            const container = document.getElementById('all-orders-table-container');
+            
+            if (orders.length === 0) {
+                container.innerHTML = '<p>No orders found.</p>';
+                return;
+            }
+            
+            let tableHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Customer</th>
+                            <th>Date</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+            
+            orders.forEach(order => {
+                const date = new Date(order.createdAt).toLocaleDateString();
+                tableHTML += `
+                    <tr>
+                        <td>#${order.id.substring(0, 8)}</td>
+                        <td>Customer ${order.userId.substring(0, 8)}</td>
+                        <td>${date}</td>
+                        <td>$${order.total?.toFixed(2) || '0.00'}</td>
+                        <td><span class="status status-${order.status || 'pending'}">${order.status || 'Pending'}</span></td>
+                        <td>
+                            <button class="action-btn btn-edit">View</button>
+                            <button class="action-btn btn-delete">Delete</button>
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            tableHTML += `
+                    </tbody>
+                </table>
+            `;
+            
+            container.innerHTML = tableHTML;
+        }
+
+        // Load customers for admin
+        function loadCustomers() {
+            const container = document.getElementById('customers-table-container');
+            container.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+            
+            database.ref('users').once('value')
+                .then(snapshot => {
+                    customers = [];
+                    snapshot.forEach(childSnapshot => {
+                        const customer = childSnapshot.val();
+                        customer.id = childSnapshot.key;
+                        customers.push(customer);
+                    });
+                    
+                    displayCustomersTable();
+                })
+                .catch(error => {
+                    console.error('Error loading customers:', error);
+                    container.innerHTML = '<p>Error loading customers. Please try again later.</p>';
+                });
+        }
+
+        // Display customers in table
+        function displayCustomersTable() {
+            const container = document.getElementById('customers-table-container');
+            
+            if (customers.length === 0) {
+                container.innerHTML = '<p>No customers found.</p>';
+                return;
+            }
+            
+            let tableHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Join Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+            
+            customers.forEach(customer => {
+                const date = new Date(customer.createdAt).toLocaleDateString();
+                tableHTML += `
+                    <tr>
+                        <td>${customer.id.substring(0, 8)}...</td>
+                        <td>${customer.name || 'N/A'}</td>
+                        <td>${customer.email}</td>
+                        <td>${date}</td>
+                        <td>
+                            <button class="action-btn btn-edit">View</button>
+                            <button class="action-btn btn-delete">Delete</button>
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            tableHTML += `
+                    </tbody>
+                </table>
+            `;
+            
+            container.innerHTML = tableHTML;
+        }
+
+        // Open product modal
+        function openProductModal(productId = null) {
+            editingProductId = productId;
+            const modal = document.getElementById('product-modal');
+            const title = document.getElementById('product-modal-title');
+            const form = document.getElementById('product-form');
+            
+            if (productId) {
+                // Editing existing product
+                title.textContent = 'Edit Product';
+                const product = products.find(p => p.id === productId);
+                if (product) {
+                    document.getElementById('product-name').value = product.name;
+                    document.getElementById('product-price').value = product.price;
+                    document.getElementById('product-category').value = product.category;
+                    document.getElementById('product-description').value = product.description;
+                    document.getElementById('product-image').value = product.image;
+                    document.getElementById('product-stock').value = product.stock;
+                }
+            } else {
+                // Adding new product
+                title.textContent = 'Add New Product';
+                form.reset();
+            }
+            
+            modal.style.display = 'flex';
+        }
+
+        // Open category modal
+        function openCategoryModal() {
+            const modal = document.getElementById('category-modal');
+            modal.style.display = 'flex';
+        }
+
+        // Close all modals
+        function closeModals() {
+            modals.forEach(modal => {
+                modal.style.display = 'none';
+            });
+            editingProductId = null;
+        }
+
+        // Handle product form submission
+        function handleProductSubmit(e) {
+            e.preventDefault();
+            
+            const productData = {
+                name: document.getElementById('product-name').value,
+                price: parseFloat(document.getElementById('product-price').value),
+                category: document.getElementById('product-category').value,
+                description: document.getElementById('product-description').value,
+                image: document.getElementById('product-image').value,
+                stock: parseInt(document.getElementById('product-stock').value),
+                createdAt: editingProductId ? undefined : Date.now(),
+                updatedAt: Date.now()
+            };
+            
+            if (editingProductId) {
+                // Update existing product
+                database.ref('products/' + editingProductId).update(productData)
+                    .then(() => {
+                        alert('Product updated successfully!');
+                        closeModals();
+                        loadProducts();
+                        loadDashboardData();
+                    })
+                    .catch(error => {
+                        console.error('Error updating product:', error);
+                        alert('Error updating product. Please try again.');
+                    });
+            } else {
+                // Add new product
+                database.ref('products').push(productData)
+                    .then(() => {
+                        alert('Product added successfully!');
+                        closeModals();
+                        loadProducts();
+                        loadDashboardData();
+                    })
+                    .catch(error => {
+                        console.error('Error adding product:', error);
+                        alert('Error adding product. Please try again.');
+                    });
+            }
+        }
+
+        // Handle category form submission
+        function handleCategorySubmit(e) {
+            e.preventDefault();
+            
+            const categoryData = {
+                name: document.getElementById('category-name').value,
+                image: document.getElementById('category-image').value,
+                createdAt: Date.now()
+            };
+            
+            database.ref('categories').push(categoryData)
+                .then(() => {
+                    alert('Category added successfully!');
+                    closeModals();
+                    loadCategories();
+                })
+                .catch(error => {
+                    console.error('Error adding category:', error);
+                    alert('Error adding category. Please try again.');
+                });
+        }
+
+        // Edit product
+        function editProduct(productId) {
+            openProductModal(productId);
+        }
+
+        // Delete product
+        function deleteProduct(productId) {
+            if (confirm('Are you sure you want to delete this product?')) {
+                database.ref('products/' + productId).remove()
+                    .then(() => {
+                        alert('Product deleted successfully!');
+                        loadProducts();
+                        loadDashboardData();
+                    })
+                    .catch(error => {
+                        console.error('Error deleting product:', error);
+                        alert('Error deleting product. Please try again.');
+                    });
+            }
+        }
+
+        // Populate category dropdown
+        function populateCategoryDropdown() {
+            const dropdown = document.getElementById('product-category');
+            dropdown.innerHTML = '<option value="">Select Category</option>';
+            
+            categories.forEach(category => {
+                const option = document.createElement('option');
+                option.value = category.name.toLowerCase();
+                option.textContent = category.name;
+                dropdown.appendChild(option);
+            });
+        }
+
+        // Filter products
+        function filterProducts(searchTerm) {
+            const filteredProducts = products.filter(product => 
+                product.name.toLowerCase().includes(searchTerm) ||
+                product.category.toLowerCase().includes(searchTerm) ||
+                product.description.toLowerCase().includes(searchTerm)
+            );
+            
+            // Re-render products table with filtered results
+            const container = document.getElementById('products-table-container');
+            
+            if (filteredProducts.length === 0) {
+                container.innerHTML = '<p>No products found matching your search.</p>';
+                return;
+            }
+            
+            let tableHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Category</th>
+                            <th>Price</th>
+                            <th>Stock</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+            
+            filteredProducts.forEach(product => {
+                tableHTML += `
+                    <tr>
+                        <td>${product.id.substring(0, 8)}...</td>
+                        <td>${product.name}</td>
+                        <td>${product.category}</td>
+                        <td>$${product.price}</td>
+                        <td>${product.stock}</td>
+                        <td>
+                            <button class="action-btn btn-edit" data-id="${product.id}">Edit</button>
+                            <button class="action-btn btn-delete" data-id="${product.id}">Delete</button>
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            tableHTML += `
+                    </tbody>
+                </table>
+            `;
+            
+            container.innerHTML = tableHTML;
+            
+            // Re-add event listeners to action buttons
+            document.querySelectorAll('.btn-edit').forEach(button => {
+                button.addEventListener('click', function() {
+                    const productId = this.getAttribute('data-id');
+                    editProduct(productId);
+                });
+            });
+            
+            document.querySelectorAll('.btn-delete').forEach(button => {
+                button.addEventListener('click', function() {
+                    const productId = this.getAttribute('data-id');
+                    deleteProduct(productId);
+                });
+            });
+        }
+
+        // Initialize when DOM is loaded
+        document.addEventListener('DOMContentLoaded', initAdminPanel);
+    </script>
+</body>
+</html>
